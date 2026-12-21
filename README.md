@@ -77,21 +77,25 @@ I want the results to come from repeatable tests rather than assumptions about h
 | Forecasting | Python |
 | Time-series analysis | statsmodels |
 | Metrics integration | Prometheus Client |
-| Deployment | Helm |
+| Deployment | Helm (planned) |
 | Load testing | Locust (planned) |
+
 
 ## Prior Art and Related Work
 
-I'm also looking at existing projects and research in predictive autoscaling to understand what's already available and where this project could add value.
+Predictive autoscaling is already an active area of work, and there are several existing projects worth learning from.
 
-Some of the work I'm reviewing includes:
+Some of the projects I'm studying include:
 
-- **PredictKube** – Predictive autoscaling built around KEDA.
-- **Kedastral** – An open-source predictive autoscaling companion for KEDA.
-- **Prophet + KEDA** – An approach that exposes forecast results as Prometheus metrics.
-- **Crane EffectiveHPA** – A Kubernetes project focused on resource optimization and autoscaling.
+- [PredictKube](https://docs.predictkube.com/) – Provides predictive scaling through KEDA using Prometheus metrics and a prediction service.
+- [Kedastral](https://github.com/kedastral/kedastral) – An open-source predictive autoscaling companion for KEDA, with support for different forecasting models.
+- [Predictive Horizontal Pod Autoscaler](https://github.com/jthomperoo/predictive-horizontal-pod-autoscaler) – Extends Kubernetes HPA with statistical forecasting models.
+- [Crane EffectiveHPA](https://gocrane.io/docs/tutorials/using-effective-hpa-to-scaling-with-effectiveness/) – Extends HPA with prediction-driven and other scaling strategies.
 
-There is already interesting work in this area, so I'm not approaching this as an attempt to reinvent autoscaling. I want to focus on workload-aware forecasting, scaling safeguards, and a reproducible comparison of different approaches.
+These projects provide useful starting points and reference implementations. Rather than claiming a completely new approach, I want to explore a different combination of ideas: workload-aware forecast horizons based on measured startup time, safeguards around predictive decisions, and repeatable comparisons against reactive autoscaling.
+
+This is an area I'm continuing to investigate as the implementation develops.
+
 
 ## Development Status
 
