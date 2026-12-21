@@ -1,7 +1,7 @@
-# Tested Development Environment
+# Development Environment
 
-This document records the local environment used during the initial
-development of Predictive Scaler.
+This document records the environment used during the initial development
+of Predictive Scaler.
 
 ## Host Environment
 
@@ -9,7 +9,8 @@ development of Predictive Scaler.
 |---|---|
 | Host OS | Ubuntu 24.04.5 LTS |
 | Environment | WSL2 |
-| Docker Engine | 29.1.3 |
+| Docker client | 29.1.3 |
+| Docker server (Engine) | 29.10.0 |
 | kind | v0.34.0-alpha+c1ced7f87986a2 |
 | kubectl | v1.38.0 |
 | Helm | v3.22.2 |
@@ -38,8 +39,7 @@ At the time of recording:
 
 - The kind control-plane node was Ready.
 - All three KEDA deployments were available.
-- The three monitoring deployments returned by the deployment check
-  were available.
+- The three monitoring deployments checked were available.
 - Both Helm releases reported a deployed status.
 
 These checks confirm that the initial development environment is running.
@@ -54,15 +54,15 @@ The current development cluster runs Kubernetes v1.38.0, which is
 outside that published window.
 
 KEDA and the monitoring components are running in this environment,
-but this combination should be treated as an experimental setup rather
-than a verified supported configuration.
+but this combination should be treated as experimental rather than
+a verified supported configuration.
 
-For reproducible testing and benchmarking, the project should use a
-released Kubernetes version within KEDA's documented tested window.
+For reproducible testing and benchmarking, the project should use
+a released Kubernetes version within KEDA's documented tested window.
 
 ## Development Notes
 
-- The kind version currently installed is an alpha build.
+- The installed kind version is an alpha build.
 - Initial image pulls took several minutes in the WSL2 environment.
 - Cluster and chart versions should be pinned when creating a fresh
   development environment.

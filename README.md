@@ -90,7 +90,7 @@ Some of the projects I'm studying include:
 - [PredictKube](https://docs.predictkube.com/) – Provides predictive scaling through KEDA using Prometheus metrics and a prediction service.
 - [Kedastral](https://github.com/kedastral/kedastral) – An open-source predictive autoscaling companion for KEDA, with support for different forecasting models.
 - [Predictive Horizontal Pod Autoscaler](https://github.com/jthomperoo/predictive-horizontal-pod-autoscaler) – Extends Kubernetes HPA with statistical forecasting models.
-- [Crane EffectiveHPA](https://gocrane.io/docs/tutorials/using-effective-hpa-to-scaling-with-effectiveness/) – Extends HPA with prediction-driven and other scaling strategies.
+- [Crane EffectiveHPA](https://github.com/gocrane/crane) – Extends HPA with prediction-driven and other scaling strategies.
 
 These projects provide useful starting points and reference implementations. Rather than claiming a completely new approach, I want to explore a different combination of ideas: workload-aware forecast horizons based on measured startup time, safeguards around predictive decisions, and repeatable comparisons against reactive autoscaling.
 
