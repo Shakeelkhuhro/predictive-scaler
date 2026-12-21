@@ -1,0 +1,10 @@
+# kind exposes control-plane metrics only on localhost, so these targets are
+# always down and only generate noise.
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
