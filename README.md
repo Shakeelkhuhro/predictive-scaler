@@ -27,6 +27,8 @@ The initial idea is to bring together a few existing tools:
 
 I see this as an extension to existing autoscaling approaches, not a replacement for HPA or KEDA. The aim is to see whether adding a forecasting layer can make scaling more responsive to upcoming traffic changes.
 
+In outline: a Python forecaster reads request-rate history from Prometheus and publishes its prediction as a Prometheus metric. KEDA's built-in Prometheus scaler then acts on that metric, so no custom scaler or operator is needed for the first version. See [docs/architecture.md](docs/architecture.md) for the intended design.
+
 ## Areas I'm exploring
 
 There are a few challenges I want to work through as the project develops.
@@ -80,7 +82,6 @@ I want the results to come from repeatable tests rather than assumptions about h
 | Deployment | Helm (planned) |
 | Load testing | Locust (planned) |
 
-
 ## Prior Art and Related Work
 
 Predictive autoscaling is already an active area of work, and there are several existing projects worth learning from.
@@ -88,33 +89,36 @@ Predictive autoscaling is already an active area of work, and there are several 
 Some of the projects I'm studying include:
 
 - [PredictKube](https://docs.predictkube.com/) – Provides predictive scaling through KEDA using Prometheus metrics and a prediction service.
-- [Kedastral](https://github.com/kedastral/kedastral) – An open-source predictive autoscaling companion for KEDA, with support for different forecasting models.
+- [Kedastral](https://github.com/kedastral/kedastral) – An open-source predictive autoscaling companion for KEDA, written in Go. It integrates through KEDA's external scaler interface and offers several forecasting models, an operator and backtesting.
 - [Predictive Horizontal Pod Autoscaler](https://github.com/jthomperoo/predictive-horizontal-pod-autoscaler) – Extends Kubernetes HPA with statistical forecasting models.
 - [Crane EffectiveHPA](https://github.com/gocrane/crane) – Extends HPA with prediction-driven and other scaling strategies.
 
-These projects provide useful starting points and reference implementations. Rather than claiming a completely new approach, I want to explore a different combination of ideas: workload-aware forecast horizons based on measured startup time, safeguards around predictive decisions, and repeatable comparisons against reactive autoscaling.
+These projects provide useful starting points and reference implementations, and some, Kedastral in particular, are much further along than this one. Rather than claiming a completely new approach, I want to explore a different combination of ideas: workload-aware forecast horizons based on measured startup time, safeguards around predictive decisions, and repeatable comparisons against reactive autoscaling. I haven't benchmarked against any of these projects.
 
 This is an area I'm continuing to investigate as the implementation develops.
 
-
 ## Development Status
 
-**Early development — experimental project.**
+**Early development — experimental project.** Nothing here is benchmarked yet, and no performance claims are made.
 
-I'm building the initial environment locally on WSL2 using kind.
+I'm building the environment locally on WSL2 using kind. Prometheus and KEDA are installed and their metrics APIs verified. The forecasting and predictive scaling parts are still to be implemented.
 
-Prometheus and KEDA are installed, and their core components and metrics APIs have been verified. The actual forecasting and predictive scaling integration are still to be implemented.
+Progress is tracked in GitHub issues:
 
-The next milestones are:
+- [ ] Reproducible cluster setup script ([#1](https://github.com/Shakeelkhuhro/predictive-scaler/issues/1))
+- [ ] M1: sample HTTP app and ServiceMonitor ([#2](https://github.com/Shakeelkhuhro/predictive-scaler/issues/2))
+- [ ] M2: Locust load generator ([#3](https://github.com/Shakeelkhuhro/predictive-scaler/issues/3))
+- [ ] M3: HPA and reactive KEDA baselines ([#4](https://github.com/Shakeelkhuhro/predictive-scaler/issues/4))
+- [ ] M4: first forecaster ([#5](https://github.com/Shakeelkhuhro/predictive-scaler/issues/5))
+- [ ] M5: KEDA ScaledObject on the predicted metric ([#6](https://github.com/Shakeelkhuhro/predictive-scaler/issues/6))
+- [ ] M6: startup-aware horizon, safety rules and reactive fallback ([#7](https://github.com/Shakeelkhuhro/predictive-scaler/issues/7))
+- [ ] M7: reproducible benchmark harness ([#8](https://github.com/Shakeelkhuhro/predictive-scaler/issues/8))
 
-- [ ] Deploy a sample HTTP application.
-- [ ] Collect request-rate metrics through Prometheus.
-- [ ] Implement the first forecasting model.
-- [ ] Expose predicted demand as a Prometheus metric.
-- [ ] Connect the predicted metric to KEDA.
-- [ ] Explore workload startup-time awareness.
-- [ ] Add safety mechanisms and reactive fallback.
-- [ ] Build a repeatable benchmarking environment.
+### Known limitations
+
+- The test cluster is a single-node kind cluster, so results will reflect pod-level behaviour only.
+- The development environment currently uses a staging Kubernetes node image that KEDA hasn't tested; the final benchmark will move to a supported release. See [docs/environment.md](docs/environment.md).
+- Forecasting only helps on workloads with some repeatable pattern.
 
 I'm developing this step by step, testing each part and documenting what works, what doesn't, and what I learn along the way.
 
