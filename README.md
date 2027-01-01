@@ -21,13 +21,13 @@ The project explores using historical application metrics to estimate upcoming d
 The planned architecture brings together:
 
 - **Prometheus** for collecting and querying application metrics.
-- **Go** for implementing the forecasting service.
+- **Python** for implementing the forecasting service.
 - **KEDA** for consuming predicted metrics through its built-in Prometheus scaler.
 - **Kubernetes** for managing application replicas through HPA.
 
 Predictive Scaler is intended to extend existing autoscaling approaches, not replace HPA or KEDA.
 
-The proposed flow is straightforward: a Go forecasting service reads historical request-rate data from Prometheus and publishes predicted demand as a Prometheus metric. KEDA consumes that metric and uses it to drive workload scaling through HPA.
+The proposed flow is straightforward: a Python forecasting service reads historical request-rate data from Prometheus and publishes predicted demand as a Prometheus metric. KEDA consumes that metric and uses it to drive workload scaling through HPA.
 
 This is the intended design, not an implemented feature yet. The forecasting algorithm and its effectiveness still need to be evaluated. See [docs/architecture.md](docs/architecture.md).
 
@@ -79,9 +79,10 @@ I want the results to come from repeatable tests rather than assumptions about h
 | Monitoring and metrics | Prometheus |
 | Autoscaling integration | KEDA |
 | Workload management | Kubernetes HPA |
-| Forecasting service | Go (planned) |
+| Forecasting service | Python (planned) |
+| Time-series analysis | statsmodels (planned) |
 | Forecasting algorithm | To be evaluated |
-| Metrics integration | Prometheus Go client (planned) |
+| Metrics integration | Prometheus Python client (planned) |
 | Deployment | Helm (planned) |
 | Load testing | Locust (planned) |
 
@@ -110,7 +111,7 @@ This is an area I'm continuing to investigate as the implementation develops.
 
 The current development environment is RHEL 10.3 using kind with Podman. Prometheus and KEDA have been installed successfully, and the Kubernetes external metrics API has been verified.
 
-The setup script has passed clean-install and existing-cluster reuse tests. Application metrics collection, the Go forecasting service, and predictive scaling logic are still to be implemented.
+The setup script has passed clean-install and existing-cluster reuse tests. Application metrics collection, the Python forecasting service, and predictive scaling logic are still to be implemented.
 
 See [docs/environment.md](docs/environment.md) for environment details and [docs/devlog.md](docs/devlog.md) for development progress.
 
@@ -120,7 +121,7 @@ Progress is tracked in GitHub issues:
 - [ ] M1: sample HTTP app and ServiceMonitor ([#2](https://github.com/Shakeelkhuhro/predictive-scaler/issues/2))
 - [ ] M2: Locust load generator ([#3](https://github.com/Shakeelkhuhro/predictive-scaler/issues/3))
 - [ ] M3: HPA and reactive KEDA baselines ([#4](https://github.com/Shakeelkhuhro/predictive-scaler/issues/4))
-- [ ] M4: first Go forecasting service ([#5](https://github.com/Shakeelkhuhro/predictive-scaler/issues/5))
+- [ ] M4: first Python forecasting service ([#5](https://github.com/Shakeelkhuhro/predictive-scaler/issues/5))
 - [ ] M5: KEDA ScaledObject on the predicted metric ([#6](https://github.com/Shakeelkhuhro/predictive-scaler/issues/6))
 - [ ] M6: startup-aware horizon, safety rules and reactive fallback ([#7](https://github.com/Shakeelkhuhro/predictive-scaler/issues/7))
 - [ ] M7: reproducible benchmark harness ([#8](https://github.com/Shakeelkhuhro/predictive-scaler/issues/8))

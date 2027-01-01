@@ -93,3 +93,9 @@ was outside KEDA 2.21's documented tested compatibility window.
   kind, or monitoring chart versions change.
 - Infrastructure installation and predictive autoscaling are
   separate validation stages.
+
+## Disabled Scrape Targets on kind
+
+`deploy/values-monitoring.yaml` disables scraping of etcd, kube-controller-manager,
+kube-scheduler and kube-proxy. In kind these expose metrics only on localhost,
+so Prometheus reports the targets as down.

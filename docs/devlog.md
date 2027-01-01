@@ -48,3 +48,11 @@ It does not yet validate:
 
 Implement the sample workload and metrics collection before
 starting the forecasting component.
+
+## 2027-01-01 — Documentation Fixes (#9)
+
+- PR #12 described the forecasting service as Go. That did not match the plan:
+  Python for v0, with a possible Go port of the in-cluster runtime decided
+  from benchmark results. README and architecture doc are corrected.
+- Added a note explaining the disabled control-plane scrape targets on kind.
+- Checked the README links; all returned HTTP 200.
