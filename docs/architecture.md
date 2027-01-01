@@ -9,7 +9,7 @@
 Predictive Scaler explores whether historical workload metrics can
 help anticipate demand and support earlier Kubernetes scaling decisions.
 
-The planned implementation uses a Go forecasting service that reads
+The planned implementation uses a Python forecasting service that reads
 historical application metrics from Prometheus and publishes predicted
 demand as a Prometheus metric.
 
@@ -25,7 +25,7 @@ It does not aim to replace HPA or KEDA.
 flowchart LR
     L[Load generator] --> A[Sample application]
     A -- application metrics --> P[(Prometheus)]
-    P -- historical metrics --> F[Go forecasting service]
+    P -- historical metrics --> F[Python forecasting service]
     F -- predicted metric --> P
     P -- Prometheus query --> K[KEDA]
     K -- manages --> H[HPA]
@@ -37,7 +37,7 @@ flowchart LR
 1. **Traffic:** A load generator sends requests to the sample application.
 2. **Metrics collection:** The application exposes request metrics.
    Prometheus collects them.
-3. **Forecasting:** The Go service queries historical request-rate
+3. **Forecasting:** The Python service queries historical request-rate
    data from Prometheus and estimates future demand.
 4. **Metric publication:** The service exposes its prediction as a
    Prometheus metric.
@@ -91,7 +91,7 @@ Evaluation should use repeatable workloads and record:
 
 ## **Technology Decisions**
 
-- Implementation language: Go.
+- Implementation language: Python for v0, with a possible Go port of the in-cluster runtime after the benchmark.
 - Metrics collection and storage: Prometheus.
 - Autoscaling integration: KEDA's built-in Prometheus scaler.
 - Replica management: Kubernetes HPA.
@@ -114,7 +114,7 @@ Not yet implemented:
 
 - Sample application and application metrics.
 - Load generation.
-- Go forecasting service.
+- Python forecasting service.
 - Predicted metric publication.
 - Predictive scaling integration.
 - Forecast safety and fallback mechanisms.
@@ -134,7 +134,7 @@ Not yet implemented:
 - M1: Sample application and ServiceMonitor.
 - M2: Load generator.
 - M3: HPA and reactive KEDA baselines.
-- M4: Initial Go forecasting service.
+- M4: Initial Python forecasting service.
 - M5: KEDA ScaledObject using the predicted metric.
 - M6: Startup-aware horizon, safety rules, and reactive fallback.
 - M7: Reproducible benchmark harness.
