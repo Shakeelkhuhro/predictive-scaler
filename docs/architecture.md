@@ -1,67 +1,142 @@
 # Architecture
 
-> Status: this describes the intended design. Components are marked as built only when the milestone is merged. No performance claims are made until the benchmark (M7) produces data.
+> Status: proposed design. The components described here are planned
+> unless explicitly identified as implemented. No performance claims
+> are made until reproducible benchmarks produce evidence.
 
-## Idea
+## Overview
 
-HPA and KEDA react after load arrives, and new pods need time to become ready.
-predictive-scaler forecasts load one *startup time* ahead and publishes it as a
-Prometheus metric. KEDA's built-in Prometheus trigger scales on that metric, so
-no custom scaler or operator is needed for the MVP.
+Predictive Scaler explores whether historical workload metrics can
+help anticipate demand and support earlier Kubernetes scaling decisions.
+
+The planned implementation uses a Go forecasting service that reads
+historical application metrics from Prometheus and publishes predicted
+demand as a Prometheus metric.
+
+KEDA consumes the predicted metric through its built-in Prometheus
+scaler and manages an HPA, which controls workload replicas.
+
+Predictive Scaler extends existing Kubernetes autoscaling mechanisms.
+It does not aim to replace HPA or KEDA.
+
+## Proposed Architecture
 
 ```mermaid
 flowchart LR
-    L[Locust load] --> A[Sample app]
-    A -- scrape --> P[(Prometheus)]
-    P -- request-rate history --> F[Forecaster]
-    F -- predicted_requests_per_sec --> P
-    P -- trigger query --> K[KEDA]
+    L[Load generator] --> A[Sample application]
+    A -- application metrics --> P[(Prometheus)]
+    P -- historical metrics --> F[Go forecasting service]
+    F -- predicted metric --> P
+    P -- Prometheus query --> K[KEDA]
     K -- manages --> H[HPA]
-    H -- scales pods --> A
+    H -- replica changes --> A
 ```
 
-## End-to-end flow
+## **End-to-End Flow**
 
-1. **Traffic**: clients (Locust in tests) send requests to the workload.
-2. **Metrics**: the app exposes `http_requests_total`; a ServiceMonitor
-   (label `release: monitoring`) makes Prometheus scrape it.
-3. **Forecast**: every interval the forecaster queries Prometheus for recent
-   request rate, fits a seasonal model (Holt-Winters first), and predicts the
-   rate `horizon` seconds ahead.
-4. **Publish**: the forecaster exposes the safe result as
-   `predicted_requests_per_sec`; Prometheus scrapes it like any other target.
-5. **Scale**: a KEDA ScaledObject with a Prometheus trigger queries that metric.
-   KEDA creates and feeds an HPA, which sets the replica count.
-6. **Result**: pods start before the predicted load arrives.
+1. **Traffic:** A load generator sends requests to the sample application.
+2. **Metrics collection:** The application exposes request metrics.
+   Prometheus collects them.
+3. **Forecasting:** The Go service queries historical request-rate
+   data from Prometheus and estimates future demand.
+4. **Metric publication:** The service exposes its prediction as a
+   Prometheus metric.
+5. **Scaling:** A KEDA ScaledObject queries the predicted metric.
+   KEDA creates and manages an HPA.
+6. **Replica management:** The HPA adjusts the application's replica count.
 
-## Differentiators
+## **Design Goals**
 
-- **Startup-aware horizon**: `horizon = measured pod startup-to-ready time`
-  plus a margin covering scrape, forecast and HPA sync intervals. Measured per
-  workload, not a fixed window.
-- **Safety rails**: publish `max(forecast, current demand)`; use the forecast
-  only when its confidence band is narrow enough; never scale down on a
-  forecast alone; fall back to the current (reactive) value when the forecast
-  is unreliable. How the fallback is wired is an open design question (M6).
-- **Benchmark**: same app and load curve under plain HPA, reactive KEDA and
-  predictive, on public traces, with raw data published.
+### **1. Workload-aware forecast horizon**
 
-## Design decisions
+The forecast horizon should account for the workload's measured
+startup-to-ready time.
 
-- Extends HPA/KEDA rather than replacing them.
-- Python forecaster for fast iteration; a Go rewrite or a KEDA external scaler
-  is possible later, not in the MVP.
-- The forecaster can only fail safe: if it stops, the metric goes stale and
-  scaling must fall back to reactive behaviour (to be verified in M6).
+The objective is to estimate demand far enough ahead to give new
+replicas time to become ready.
 
-## Known limits
+The measurement method, calculation, and additional safety margin
+still need to be designed and validated.
 
-- kind runs on one node: pod-level behaviour only, no node autoscaling.
-- Prediction only helps on workloads with some repeatable pattern.
-- The staging Kubernetes node image is not KEDA-supported; the final benchmark
-  must use a released version.
+### **2. Safe scaling decisions**
 
-## Milestones
+Predictions are estimates and must not be treated as guaranteed demand.
 
-M1 sample app, M2 load generator, M3 baselines, M4 forecaster, M5 ScaledObject,
-M6 horizon and safety rules, M7 benchmark harness. See the GitHub issues.
+Potential safeguards include:
+
+- Consider current demand alongside predicted demand.
+- Evaluate forecast confidence before using a prediction.
+- Avoid scaling down based only on predicted demand.
+- Define safe behaviour when predictions are missing, stale,
+  or unreliable.
+
+The fallback mechanism must be explicitly designed and tested.
+A missing or stale metric must not be assumed to provide reactive
+fallback automatically.
+
+### **3. Reproducible evaluation**
+
+The project will compare three approaches:
+
+- Kubernetes HPA using a reactive metric.
+- KEDA using a reactive metric.
+- Predictive Scaler using a predicted metric through KEDA.
+
+Evaluation should use repeatable workloads and record:
+
+- Application response times.
+- Scaling behaviour and replica counts.
+- Resource consumption.
+- Forecasting accuracy.
+
+## **Technology Decisions**
+
+- Implementation language: Go.
+- Metrics collection and storage: Prometheus.
+- Autoscaling integration: KEDA's built-in Prometheus scaler.
+- Replica management: Kubernetes HPA.
+- Initial integration approach: publish a Prometheus metric rather
+  than build a custom KEDA scaler or Kubernetes operator.
+- Forecasting algorithm: to be evaluated.
+- Project ownership: independent.
+
+## **Current Implementation Status**
+
+Implemented and validated:
+
+- Local kind cluster provisioning.
+- Prometheus installation.
+- KEDA installation.
+- Kubernetes external metrics API availability.
+- Clean-install and existing-cluster reuse tests.
+
+Not yet implemented:
+
+- Sample application and application metrics.
+- Load generation.
+- Go forecasting service.
+- Predicted metric publication.
+- Predictive scaling integration.
+- Forecast safety and fallback mechanisms.
+- Benchmarking.
+
+## **Known Limitations**
+
+- The local kind cluster uses a single control-plane node.
+- Infrastructure validation does not demonstrate predictive scaling.
+- Forecasting accuracy has not been evaluated.
+- Predictive scaling may provide limited benefit for workloads
+  without repeatable demand patterns.
+- Scaling safety and fallback behaviour remain untested.
+
+## **Milestones**
+
+- M1: Sample application and ServiceMonitor.
+- M2: Load generator.
+- M3: HPA and reactive KEDA baselines.
+- M4: Initial Go forecasting service.
+- M5: KEDA ScaledObject using the predicted metric.
+- M6: Startup-aware horizon, safety rules, and reactive fallback.
+- M7: Reproducible benchmark harness.
+
+See the project GitHub issues for implementation tracking.
